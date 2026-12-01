@@ -1,0 +1,15 @@
+# Direct dependencies only -- pip resolves the rest.
+# Target: Python 3.13 (TensorFlow ships macOS wheels for Apple Silicon only)
+
+# Core science / plotting
+numpy>=2.0
+scipy>=1.14
+matplotlib>=3.9
+scikit-learn>=1.5
+
+# CNN (Jha_CNN/cnn_model.py)
+tensorflow>=2.18
+h5py>=3.11
+
+# Jupyter kernel support (lets VS Code / Jupyter use this venv)
+ipykernel>=6.29

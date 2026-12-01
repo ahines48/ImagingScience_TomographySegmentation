@@ -18,29 +18,29 @@ from random import randint
 
 from keras.models import Model
 from keras.layers import Input, Conv2D, Conv2DTranspose, MaxPooling2D, Dropout, Add
-from keras.layers.advanced_activations import LeakyReLU
+from keras.layers import LeakyReLU
 from keras.initializers import Constant
 from keras.models import load_model
 
-from keras import backend as K
+from keras import ops
 
-K.set_image_data_format('channels_last')
+keras.config.set_image_data_format('channels_last')
 
 #  Define loss function
 def loss_fn(y_true, y_pred):
     # Adjust for class imbalances by giving more weighting to the tumor class when computing the cost
-    y_true = tf.to_int32(tf.reshape(y_true, shape=[-1, 128, 128]))  # labels, shape=[batch_size, height, width]
-    class_weights = tf.add(tf.to_float(tf.multiply(y_true, 2)), tf.to_float(tf.equal(y_true, 0)))
+    y_true = tf.cast(tf.reshape(y_true, shape=[-1, 128, 128]), tf.int32)  # labels, shape=[batch_size, height, width]
+    class_weights = tf.add(tf.cast(tf.multiply(y_true, 2), tf.float32), tf.cast(tf.equal(y_true, 0), tf.float32))
     # weighting on foreground class and on background class
     return tf.reduce_mean(tf.multiply(tf.nn.sparse_softmax_cross_entropy_with_logits(labels=y_true, logits=y_pred), class_weights))
 
 # Define DICE as accuracy metric
 def dice_coef(y_true, y_pred):
-    y_pred = tf.to_float(K.argmax(y_pred, axis=3))
-    y_true = tf.reshape(y_true, shape=[-1, 128, 128])
-    intersection = K.sum(y_true * y_pred, axis=[1, 2])
-    union = K.sum(y_true, axis=[1, 2]) + K.sum(y_pred, axis=[1, 2])
-    return K.mean((2. * intersection) / union, axis=0)  # average dice over examples
+    y_pred = tf.cast(ops.argmax(y_pred, axis=3), tf.float32)
+    y_true = tf.cast(tf.reshape(y_true, shape=[-1, 128, 128]), tf.float32)
+    intersection = ops.sum(y_true * y_pred, axis=[1, 2])
+    union = ops.sum(y_true, axis=[1, 2]) + ops.sum(y_pred, axis=[1, 2])
+    return ops.mean((2. * intersection) / union, axis=0)  # average dice over examples
 
 # Repeating layers throughout the network 
 def add_common_layers(filters, layer, bias_ct=0.03, leaky_alpha=0.01, drop_prob=0.1):
@@ -50,7 +50,7 @@ def add_common_layers(filters, layer, bias_ct=0.03, leaky_alpha=0.01, drop_prob=
                    use_bias=True,
                    kernel_initializer='glorot_normal', 
                    bias_initializer=Constant(value=bias_ct))(layer)
-    layer = LeakyReLU(alpha=leaky_alpha)(layer) # activation function
+    layer = LeakyReLU(negative_slope=leaky_alpha)(layer) # activation function
     layer = Dropout(drop_prob)(layer) 
     return layer
 
@@ -92,7 +92,7 @@ def get_cnn(num_classes=2):
 
     # Transposed Convolution (upsampling)
     x = Conv2DTranspose(64, (2,2), strides=(2,2), padding='same', use_bias=True, kernel_initializer='glorot_normal', bias_initializer=Constant(value=0.03))(x)
-    x = LeakyReLU(alpha=0.01)(x)
+    x = LeakyReLU(negative_slope=0.01)(x)
 
     # Conv8
     x = Add()([x, conv7])
@@ -106,7 +106,7 @@ def get_cnn(num_classes=2):
 
     # Transposed Convolution (upsampling)
     x = Conv2DTranspose(32, (2,2), strides=(2,2), padding='same', use_bias=True, kernel_initializer='glorot_normal', bias_initializer=Constant(value=0.03))(x)
-    x = LeakyReLU(alpha=0.01)(x)
+    x = LeakyReLU(negative_slope=0.01)(x)
 
     # Conv11
     x = Add()([x, conv4])
@@ -117,7 +117,7 @@ def get_cnn(num_classes=2):
 
     # Transposed Convolution (upsampling)
     x = Conv2DTranspose(16, (2,2), strides=(2,2), padding='same', use_bias=True, kernel_initializer='glorot_normal', bias_initializer=Constant(value=0.03))(x)
-    x = LeakyReLU(alpha=0.01)(x)
+    x = LeakyReLU(negative_slope=0.01)(x)
 
     # Conv13
     x = Add()([x, conv2])
@@ -125,7 +125,7 @@ def get_cnn(num_classes=2):
 
     # Conv14
     x = Conv2D(num_classes, (3,3), strides=1, padding='same', use_bias=True, kernel_initializer='glorot_normal', bias_initializer=Constant(value=0.03))(x)
-    x = LeakyReLU(alpha=0.01)(x)
+    x = LeakyReLU(negative_slope=0.01)(x)
 
     output = x
 
