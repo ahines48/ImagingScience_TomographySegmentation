@@ -107,3 +107,18 @@ for K in [64, 32, 8]:
     H = matrices[K]
     U, s, Vt = np.linalg.svd(H, full_matrices=False)
     svd_results[K] = (U, s, Vt)
+
+# 6(b)(iii) Compute the pseudoinverse
+pseudoinverses = {}
+for K in [64, 32, 8]:
+    H = matrices[K]
+    U, s, Vt = svd_results[K]
+
+    tol = max(H.shape) * np.finfo(float).eps * s[0]
+    s_inv = np.zeros(len(s))
+    for i in range(len(s)):
+        if s[i] > tol:
+            s_inv[i] = 1/s[i]
+
+    H_pinv = Vt.T @ np.diag(s_inv) @ U.T
+    pseudoinverses[K] = H_pinv
