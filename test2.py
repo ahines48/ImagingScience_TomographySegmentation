@@ -78,7 +78,7 @@ Xf, Yf = np.meshgrid(fine, fine)
 in_disk = np.hypot(Xf, Yf) <= D/2
 
 matrices = {}
-for K in [64, 32, 8]:
+for K in [128, 64, 32, 8]:
     H = np.zeros((32*16, K*K))
     block = n_fine // K
 
@@ -122,3 +122,11 @@ for K in [64, 32, 8]:
 
     H_pinv = Vt.T @ np.diag(s_inv) @ U.T
     pseudoinverses[K] = H_pinv
+
+# 6(b)(iv) Generate projection data
+H = matrices[128]
+projection_data = np.zeros((len(objects), H.shape[0]))
+
+for j in range(len(objects)):
+    obj = objects[j].ravel()
+    projection_data[j] = H @ obj
