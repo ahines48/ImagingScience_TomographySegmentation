@@ -69,5 +69,41 @@ plt.show()
 
 np.savez("population.npz", objects = objects, labels = labels)
 
-# 6(b)(i)
+# 6(b)(i) Generate the system matrix
 D = 2
+n_fine = 128
+dx = D/n_fine
+fine = -D/2 + (np.arange(n_fine) + 0.5)*dx
+Xf, Yf = np.meshgrid(fine, fine)
+in_disk = np.hypot(Xf, Yf) <= D/2
+
+matrices = {}
+for K in [64, 32, 8]:
+    H = np.zeros((32*16, K*K))
+    block = n_fine // K
+
+    for j in range(16):
+        theta = j*np.pi/16
+        r = Yf*np.cos(theta) - Xf*np.sin(theta)
+
+        for i in range(32):
+            low = -D/2 + i*D/32
+            high = low + D/32
+            strip = in_disk & (r > low) & (r <= high)
+            rows, cols = np.where(strip)
+
+            # Add the area of each fine grid point
+            for p in range(len(rows)):
+                pixel_row = rows[p] // block
+                pixel_col = cols[p] // block
+                n = pixel_row*K + pixel_col
+                H[32*j + i, n] += dx**2
+
+    matrices[K] = H
+
+# 6(b)(ii) Compute the SVD
+svd_results = {}
+for K in [64, 32, 8]:
+    H = matrices[K]
+    U, s, Vt = np.linalg.svd(H, full_matrices=False)
+    svd_results[K] = (U, s, Vt)
