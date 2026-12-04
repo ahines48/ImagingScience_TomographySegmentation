@@ -130,3 +130,20 @@ projection_data = np.zeros((len(objects), H.shape[0]))
 for j in range(len(objects)):
     obj = objects[j].ravel()
     projection_data[j] = H @ obj
+
+# 6(b)(v) Reconstruct the images
+reconstructions = {}
+for K in [64, 32, 8]:
+    H_pinv = pseudoinverses[K]
+    images = np.zeros((len(objects), K, K))
+
+    for j in range(len(objects)):
+        image = H_pinv @ projection_data[j]
+        images[j] = image.reshape(K, K)
+
+    reconstructions[K] = images
+
+# Split the 500 objects
+indices = np.arange(len(objects))
+train_idx, rest_idx = train_test_split(indices, train_size=300, random_state=42)
+val_idx, test_idx = train_test_split(rest_idx, test_size=100, random_state=42)
