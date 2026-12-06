@@ -35,12 +35,12 @@ def loss_fn(y_true, y_pred):
     return tf.reduce_mean(tf.multiply(tf.nn.sparse_softmax_cross_entropy_with_logits(labels=y_true, logits=y_pred), class_weights))
 
 # Define DICE as accuracy metric
-def dice_coef(y_true, y_pred):
+def dice_coef(y_true, y_pred, eps=1e-6):
     y_pred = tf.cast(ops.argmax(y_pred, axis=3), tf.float32)
     y_true = tf.cast(tf.reshape(y_true, shape=[-1, 128, 128]), tf.float32)
     intersection = ops.sum(y_true * y_pred, axis=[1, 2])
     union = ops.sum(y_true, axis=[1, 2]) + ops.sum(y_pred, axis=[1, 2])
-    return ops.mean((2. * intersection) / union, axis=0)  # average dice over examples
+    return ops.mean((2. * intersection + eps) / (union + eps), axis=0)  # average dice over examples
 
 # Repeating layers throughout the network 
 def add_common_layers(filters, layer, bias_ct=0.03, leaky_alpha=0.01, drop_prob=0.1):
