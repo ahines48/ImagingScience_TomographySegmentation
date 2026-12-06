@@ -67,7 +67,7 @@ axs[5].imshow(labels[2], cmap='gray')
 axs[5].set_title('Label 2')
 plt.show()
 
-np.savez("population.npz", objects = objects, labels = labels)
+np.savez("population.npz", objects = objects, labels = labels, params = params)
 
 # 6(b)(i) Generate the system matrix
 D = 2
